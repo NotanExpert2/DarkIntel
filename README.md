@@ -14,12 +14,12 @@ Use it to ask a precise question about a field, a timestamp or a source. A match
 
 | Computer | Installer for Ubuntu | Portable archive |
 | --- | --- | --- |
-| NVIDIA DGX Spark or another ARM64 desktop | `linux-arm64.deb` | `linux-arm64.tar.gz` |
-| Intel or AMD 64-bit PC | `linux-amd64.deb` | `linux-amd64.tar.gz` |
+| NVIDIA DGX Spark or another ARM64 desktop | [linux-arm64.deb](https://github.com/NotanExpert2/DarkIntel/releases/download/v0.6.0/DarkIntel-0.6.0-linux-arm64.deb) | [linux-arm64.tar.gz](https://github.com/NotanExpert2/DarkIntel/releases/download/v0.6.0/DarkIntel-0.6.0-linux-arm64.tar.gz) |
+| Intel or AMD 64-bit PC | [linux-amd64.deb](https://github.com/NotanExpert2/DarkIntel/releases/download/v0.6.0/DarkIntel-0.6.0-linux-amd64.deb) | [linux-amd64.tar.gz](https://github.com/NotanExpert2/DarkIntel/releases/download/v0.6.0/DarkIntel-0.6.0-linux-amd64.tar.gz) |
 
-Choose the file ending in the suffix for your computer. The packages target Ubuntu 22.04 and newer. The desktop bundles Python and Qt. You do not need a Python environment, an account or a GPU. The GitHub source ZIP is for development.
+Choose the installer for your computer, or use the portable archive if you prefer to run without installing. The packages target Ubuntu 22.04 and newer. The desktop bundles Python and Qt. You do not need a Python environment, an account or a GPU. The GitHub source ZIP is for development.
 
-1. Open the downloaded **.deb** in your software installer, select **Install**, then open **DarkIntel** from Applications. Alternatively, extract the entire **.tar.gz** and open the **DarkIntel** executable inside the extracted folder. Keep `_internal` beside it.
+1. Open the downloaded **.deb** in your software installer, select **Install**, then open **DarkIntel** from Applications. Alternatively, extract the entire **.tar.gz** and open the **DarkIntel** executable inside the extracted folder. Keep `_internal` beside it. The portable version needs standard Linux desktop libraries, including `libxcb-shape0`. The Ubuntu installer declares these dependencies for you.
 2. Start with the fictional **Library demo**. Review the findings, compare the windows on the timeline, and select **Export report**. Save the displayed digest separately.
 3. Use **Edit copy** to adapt an example, **New review** to start with a blank JSON template, or **Open JSON** to load an existing transcription. PDF and image import are not supported.
 4. To try optional online checks, choose **Archive demo → Public records**. Select a source, inspect the request URLs, then choose **Review and send**. Nothing is submitted until you confirm. The latest completed run for this exact input appears in your export.
@@ -36,7 +36,7 @@ sudo apt install ./DarkIntel-0.6.0-linux-arm64.deb
 darkintel-desktop
 ```
 
-For Intel or AMD change `arm64` to `amd64`. To check a download, compare its `sha256sum` with the entry in **SHA256SUMS** from the release. Remove the installed app with `sudo apt remove darkintel-desktop`. This leaves your private review files in place.
+For Intel or AMD change `arm64` to `amd64`. To check a download, compare its `sha256sum` with the entry in [SHA256SUMS](https://github.com/NotanExpert2/DarkIntel/releases/download/v0.6.0/SHA256SUMS). Remove the installed app with `sudo apt remove darkintel-desktop`. This leaves your private review files in place.
 
 ## Try the demo
 
