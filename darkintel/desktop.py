@@ -8,7 +8,7 @@ from PySide6.QtCore import Qt, QThread, Signal
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (QApplication, QButtonGroup, QCheckBox, QDialog,
     QFileDialog, QFrame, QLineEdit, QMainWindow, QMessageBox, QPlainTextEdit,
-    QProgressBar, QScrollArea, QWidget)
+    QProgressBar, QScrollArea, QTextBrowser, QWidget)
 
 from . import VERSION, engine, model, reanalyze, report, store
 from .ui import (AMBER, INK, LOGO, ROOT, STYLE, TEAL, Timeline, box, button,
@@ -113,6 +113,7 @@ class Window(QMainWindow):
         side.addWidget(label("  WORKSPACE", "railHeading"))
         self.actions = [self.open_btn]
         for text, glyph, callback in [
+                ("Input guide", "fields", self.guide),
                 ("New review", "edit", lambda: self.edit(True)),
                 ("Library demo", "demo", lambda: self.open_path(DEMO)),
                 ("Archive demo", "sources", lambda: self.open_path(PUBLIC))]:
@@ -151,6 +152,19 @@ class Window(QMainWindow):
         self.selected = set()
         self.navigate(0)
 
+    def guide(self):
+        dlg = QDialog(self)
+        dlg.setWindowTitle("DarkIntel · Input guide")
+        dlg.resize(775, 650)
+        col = box(dlg, margin=18)
+        viewer = QTextBrowser()
+        viewer.setOpenLinks(False)
+        viewer.document().setDocumentMargin(18)
+        viewer.setMarkdown((ROOT / "INPUTS.md").read_text(encoding="utf-8"))
+        col.addWidget(viewer)
+        col.addWidget(button("Done", dlg.accept, "primary"))
+        dlg.exec()
+
     def edit(self, fresh=False):
         d = QDialog(self)
         d.setWindowTitle("New review" if fresh else "Edit a copy")
@@ -173,7 +187,7 @@ class Window(QMainWindow):
                 path = Path(target)
                 if path.suffix.lower() != ".json":
                     path = Path(target + ".json")
-                with path.open("x", encoding="utf-8", opener=lambda p, flags: os.open(p, flags, 0o600)) as handle:
+                with open(path, "x", encoding="utf-8", newline="", opener=lambda p, flags: os.open(p, flags, 0o600)) as handle:
                     handle.write(content)
                 d.accept()
                 self.open_path(path)
@@ -417,6 +431,12 @@ class Window(QMainWindow):
         dlg.exec()
 
     def open_report(self, directory):
+        if os.name == "nt":
+            try:
+                os.startfile(str((directory / "report.html").absolute()))
+            except OSError as err:
+                information(self, "Open report.html in your browser", err)
+            return
         import subprocess
         env = dict(os.environ)
         if getattr(sys, "frozen", False):
@@ -476,6 +496,7 @@ def main():
     if "--self-test" in sys.argv[1:] or "--window-test" in sys.argv[1:]:
         from tempfile import TemporaryDirectory
         with TemporaryDirectory() as tmp:
+            assert "Original request" in (ROOT / "INPUTS.md").read_text(encoding="utf-8")
             window = Window(Path(tmp) / "db")
             window.show()
             for i in range(len(PAGES)):
@@ -489,7 +510,8 @@ def main():
             window.opts["crawl"].setChecked(True)
             assert len(window.plan["jobs"]) == 1
             window.close()
-        print("DarkIntel desktop self-test passed")
+        if sys.stdout is not None:
+            print("DarkIntel desktop self-test passed")
         return 0
     try:
         window = Window()

@@ -3,6 +3,7 @@ from datetime import datetime
 import hashlib
 from html import escape
 import json
+import os
 from pathlib import Path
 import re
 
@@ -224,7 +225,8 @@ def write(db, case, run_id, out_dir):
     def put(name, content):
         path = out / name
         with path.open("xb") as handle:
-            path.chmod(0o600)
+            if os.name != "nt":
+                path.chmod(0o600)
             handle.write(content)
 
     (out / "receipts").mkdir(mode=0o700)
@@ -242,10 +244,15 @@ def write(db, case, run_id, out_dir):
 def verify(directory, expected=None):
     """Rebuild this version's report. Treat an independently saved digest as the trust anchor."""
     root = Path(directory).expanduser()
-    if root.is_symlink() or not root.is_dir():
+    if store.redirected(root) or not root.is_dir():
         raise ValueError("Invalid report directory.")
-    paths = list(root.rglob("*"))
-    if any(p.is_symlink() or not (p.is_file() or p.is_dir()) for p in paths):
+    # Check the only permitted subdirectory before walking into it.
+    paths = list(root.iterdir())
+    receipts = root / "receipts"
+    if store.redirected(receipts) or not receipts.is_dir():
+        raise ValueError("Invalid receipts folder.")
+    paths.extend(receipts.iterdir())
+    if any(store.redirected(p) or (p != receipts and not p.is_file()) for p in paths):
         raise ValueError("Unexpected filesystem entry.")
     data = json.loads((root / "report.json").read_bytes())
     page, body, sha = html(data)
@@ -253,7 +260,7 @@ def verify(directory, expected=None):
         raise ValueError("Manifest digest mismatch.")
     files = {"report.json": digest(serialize(data)), "manifest.txt": sha, "report.html": digest(page.encode())}
     files.update({filename(r): r["sha256"] for r in data["receipts"]})
-    if {str(p.relative_to(root)) for p in paths} != set(files) | {"receipts"}:
+    if {p.relative_to(root).as_posix() for p in paths} != set(files) | {"receipts"}:
         raise ValueError("Missing or unexpected export files.")
     for name, checksum in files.items():
         if digest((root / name).read_bytes()) != checksum:

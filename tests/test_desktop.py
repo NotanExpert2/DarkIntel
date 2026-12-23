@@ -78,3 +78,49 @@ class DesktopTests(unittest.TestCase):
         path, digest = desktop.export_review(win.db, win.case, win.data["run"]["id"], self.path / "report")
         self.assertEqual(report.verify(path, digest), digest)
         self.assertEqual(reanalyze.run(path, win.case)["findings"], 1)
+
+    def test_copy_editor_saves_new_input_and_opens_guide(self):
+        from PySide6.QtCore import QTimer
+        from PySide6.QtWidgets import QFileDialog, QTextBrowser, QPushButton
+        dest = self.path / "New review Ω.json"
+        observed = []
+
+        def save():
+            dialog = self.app.activeModalWidget()
+            for btn in dialog.findChildren(QPushButton):
+                if btn.text() == "Save and open":
+                    btn.click()
+                    return
+            dialog.reject()
+
+        def inspect():
+            dialog = self.app.activeModalWidget()
+            observed.append(dialog.findChild(QTextBrowser).toPlainText())
+            dialog.accept()
+
+        with patch.object(QFileDialog, "getSaveFileName", return_value=(str(dest), "")), \
+                patch.object(desktop, "information") as alert:
+            QTimer.singleShot(0, save)
+            self.window.edit()
+            self.assertEqual(self.window.path, dest)
+            self.assertEqual(self.window.case.raw, desktop.model.load(desktop.DEMO).raw)
+            QTimer.singleShot(0, inspect)
+            self.window.guide()
+            self.assertIn("claims.events", observed[0])
+            alert.assert_not_called()
+
+    def test_reject_extra_export_entries(self):
+        out, digest = desktop.export_review(self.window.db, self.window.case, None, self.path / "Review Ω")
+        (out / "unexpected").mkdir()
+        with self.assertRaises(ValueError):
+            report.verify(out, digest)
+
+    def test_open_export(self):
+        with patch.object(os, "startfile", create=True) as startfile, patch("subprocess.Popen") as launch:
+            self.window.open_report(self.path)
+            if os.name == "nt":
+                startfile.assert_called_once_with(str(self.path / "report.html"))
+                launch.assert_not_called()
+                self.assertEqual(desktop.store.default_dir(), Path(os.environ["LOCALAPPDATA"]) / "darkintel-review")
+            else:
+                self.assertEqual(launch.call_args.args[0], ["xdg-open", str(self.path / "report.html")])

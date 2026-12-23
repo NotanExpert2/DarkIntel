@@ -113,7 +113,7 @@ class OfflineTests(TestCase):
             try:
                 out, sha = report.write(db, c, None, Path(tmp) / "review")
                 self.assertEqual(report.verify(out, sha), sha)
-                page = (out / "report.html").read_text()
+                page = (out / "report.html").read_text(encoding="utf-8")
                 self.assertNotIn("<script>", page)
                 self.assertIn("&lt;script&gt;", page)
                 self.assertEqual(json.loads((out / "report.json").read_bytes())["verdicts"]["reported_hits"], 5)

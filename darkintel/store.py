@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import sqlite3
+import stat
 import threading
 
 LOCK = threading.Lock()
@@ -27,21 +28,37 @@ CREATE INDEX IF NOT EXISTS finding_run ON findings(run);
 
 
 def default_dir(name="darkintel-review"):
+    if os.name == "nt":
+        local = os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local"
+        return Path(local) / name
     base = os.environ.get("XDG_DATA_HOME") or str(Path.home() / ".local" / "share")
     return Path(base) / name
+
+
+def redirected(path):
+    """Reject links and Windows reparse points, including directory junctions."""
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
+        return False
+    return stat.S_ISLNK(info.st_mode) or bool(
+        getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT)
 
 
 def open_store(directory):
     directory = Path(directory).expanduser()
     directory.mkdir(parents=True, exist_ok=True, mode=0o700)
     st = directory.stat()
-    if directory.is_symlink() or st.st_uid != os.getuid() or st.st_mode & 0o077:
+    if redirected(directory):
+        raise PermissionError("Choose a local store directory without links or junctions.")
+    if os.name != "nt" and (st.st_uid != os.getuid() or st.st_mode & 0o077):
         raise PermissionError(f"{directory} must be a private directory you own (chmod 700).")
     path = directory / "darkintel.db"
-    if path.is_symlink():
+    if redirected(path):
         raise PermissionError("The store cannot be a symbolic link.")
     db = sqlite3.connect(path, timeout=10, check_same_thread=False)
-    path.chmod(0o600)
+    if os.name != "nt":
+        path.chmod(0o600)
     db.row_factory = sqlite3.Row
     db.executescript(SCHEMA)
     return db

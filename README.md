@@ -6,7 +6,19 @@ DarkIntel helps reviewers compare a report with the original request, check whet
 
 Use it to ask a precise question about a field, a timestamp or a source. A matching network record alone cannot establish who held a device, accessed a site or visited a location.
 
-[Get the app](#linux-desktop-app) · [Try the demo](#try-the-demo) · [Review a report](#review-a-report) · [Check public records](#check-public-records) · [Verify an export](#verify-an-export)
+[Windows](#windows-desktop-app) · [Linux](#linux-desktop-app) · [Input guide](INPUTS.md) · [Try the demo](#try-the-demo) · [Review a report](#review-a-report) · [Check public records](#check-public-records) · [Verify an export](#verify-an-export)
+
+## Windows desktop app
+
+[**Windows and Linux releases**](https://github.com/NotanExpert2/DarkIntel/releases/latest) · [Build status](https://github.com/NotanExpert2/DarkIntel/actions/workflows/linux.yml)
+
+For 64-bit Windows 10 or 11 on an Intel or AMD PC, download the **windows-x64-setup.exe** installer. Run it under your own Windows account, then launch **DarkIntel** from Start. The installer does not request administrator privileges.
+
+For a portable copy, download **windows-x64-portable.zip**, select **Extract All** and open **DarkIntel.exe**. Keep the entire extracted folder together. Python, Qt and time zone data are included. The portable app still saves its review database under your Windows profile.
+
+The Windows binaries are unsigned. Follow your organization's software policy. You can compare the result of `Get-FileHash .\DarkIntel-0.6.1-windows-x64-setup.exe -Algorithm SHA256` with **SHA256SUMS** on the release page.
+
+Open **Input guide** in the sidebar to see [which records to transcribe](INPUTS.md). Use **Library demo → Edit copy** to save a private working file. Use the **Archive demo** for optional public checks. Your selections require confirmation before transmission.
 
 ## Linux desktop app
 
@@ -40,7 +52,7 @@ For Intel or AMD change `arm64` to `amd64`. To check a download, compare its `sh
 
 ## Try the demo
 
-The command-line interface is also available. Use `darkintel-desktop --cli` in place of `python3 -m darkintel` with your own JSON paths, or follow the source checkout instructions below.
+The command-line interface is also available. On Windows run `.\DarkIntelCLI.exe` from the app folder in PowerShell. Use `darkintel-desktop --cli` in place of `python3 -m darkintel` with your own JSON paths, or follow the source checkout instructions below.
 
 Run the source version from a Linux terminal with Git, Python 3.10 or newer, and system time zone data. No Python packages, accounts or API keys are required. After the download, the demo runs offline.
 
@@ -117,13 +129,21 @@ By default, `report` uses the latest completed run for the exact input file. To 
 
 ## Keep reviews private
 
-The terminal, local database, HTML, JSON and raw responses may contain sensitive values. Files are **not encrypted** by DarkIntel. Keep them in protected storage. The default database directory is `~/.local/share/darkintel-review` unless `XDG_DATA_HOME` is set. To choose a private directory, put `--data /path/to/private-directory` before the subcommand and reuse it for subsequent commands.
+The terminal, local database, HTML, JSON and raw responses may contain sensitive values. Files are **not encrypted** by DarkIntel. Keep them in protected storage. Windows stores reviews in `%LOCALAPPDATA%\darkintel-review`. Removing the program leaves these files in place. On Linux the default database directory is `~/.local/share/darkintel-review` unless `XDG_DATA_HOME` is set. To choose a private directory, put `--data /path/to/private-directory` before the subcommand and reuse it for subsequent commands.
 
 **Use fictional examples only in public issues and pull requests.** Never upload a report, working input, database, screenshot of real results, or response bundle. To report a bug, include your Python version, DarkIntel version and a minimal invented example.
 
 ## Build the desktop from source
 
-Use Linux on the target processor with Python 3.10–3.12, a virtual environment, the Qt desktop system libraries and Debian packaging tools. The [release workflow](.github/workflows/linux.yml) lists the exact Ubuntu build steps. From the repository root run the following commands.
+On Windows x64, use PowerShell 7, Inno Setup 6 and a fresh Python 3.13 environment. Run these commands in the repository root. Select a new output location for confidential reviews and avoid shared folders.
+
+```powershell
+python -m pip install "setuptools==80.9.0" "pyinstaller==6.16.0" "PySide6-Essentials==6.8.0.2" "tzdata==2026.6"
+python -m unittest discover -s tests -v
+./packaging/build-windows.ps1
+```
+
+The Windows build produces an installer and a portable ZIP in `dist`. Use Linux on the target processor with Python 3.10–3.12, a virtual environment, the Qt desktop system libraries and Debian packaging tools. The [release workflow](.github/workflows/linux.yml) lists the exact Ubuntu build steps. From the repository root run the following commands.
 
 ```sh
 python3 -m venv .venv

@@ -1,9 +1,9 @@
 [project]
 name = "darkintel-review"
-version = "0.6.0"
+version = "0.6.1"
 description = "Check individual OSINT claims against dated public sources and preserve a verifiable report."
 requires-python = ">=3.10"
-dependencies = []
+dependencies = ["tzdata; sys_platform == 'win32'"]
 
 [project.scripts]
 darkintel = "darkintel.cli:main"

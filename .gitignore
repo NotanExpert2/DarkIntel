@@ -22,3 +22,10 @@
 !/.github/workflows/
 !/.github/workflows/linux.yml
 !/packaging/overview.png
+!/INPUTS.md
+!/packaging/build-windows.ps1
+!/packaging/windows.iss
+!/packaging/windows.spec
+!/packaging/GPL-3.txt
+!/packaging/LGPL-3.txt
+!/.gitattributes

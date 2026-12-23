@@ -14,7 +14,7 @@ mkdir -p dist
 python -m PyInstaller --clean --noconfirm --log-level WARN --onedir --name DarkIntel \
     --distpath "$tmp/bin" --workpath "$tmp/work" --specpath "$tmp" --paths "$PWD" \
     --add-data "$PWD/examples/demo.json:examples" --add-data "$PWD/examples/public.json:examples" \
-    --add-data "$PWD/packaging/darkintel.svg:packaging" \
+    --add-data "$PWD/INPUTS.md:." --add-data "$PWD/packaging/darkintel.svg:packaging" \
     --exclude-module tkinter --exclude-module PySide6.QtQml --exclude-module PySide6.QtQuick \
     --exclude-module PySide6.QtWebEngineCore packaging/launcher.py
 app="$tmp/bin/DarkIntel"

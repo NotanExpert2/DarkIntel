@@ -1,4 +1,4 @@
-name: Linux desktop
+name: Desktop release
 on:
   workflow_dispatch:
   push:
@@ -6,6 +6,8 @@ on:
     paths:
       - ".github/workflows/linux.yml"
       - "darkintel/__init__.py"
+      - "packaging/windows.*"
+      - "packaging/build-windows.ps1"
 
 permissions:
   contents: read
@@ -32,7 +34,7 @@ jobs:
       - name: Prepare native build
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y python3-venv python3-dev libgl1 libegl1 libxcb-cursor0 libxkbcommon-x11-0 libxcb-icccm4 libxcb-keysyms1 libxcb-xinerama0 xvfb xauth
+          sudo apt-get install -y python3-venv python3-dev libgl1 libegl1 libxcb-cursor0 libxkbcommon-x11-0 libxcb-icccm4 libxcb-shape0 libxcb-keysyms1 libxcb-xinerama0 xvfb xauth
           python3 -m venv "$RUNNER_TEMP/build-env"
           source "$RUNNER_TEMP/build-env/bin/activate"
           python -m pip install 'pip==25.2'
@@ -55,9 +57,40 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 7
+  windows:
+    name: Windows x64
+    runs-on: windows-2022
+    timeout-minutes: 20
+    env:
+      PYTHONUTF8: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          architecture: x64
+      - name: Prepare Windows build
+        shell: pwsh
+        run: |
+          python -m pip install "setuptools==80.9.0" "pyinstaller==6.16.0" "PySide6-Essentials==6.8.0.2" "tzdata==2026.6"
+      - name: Test Windows review and export
+        run: python -m unittest discover -s tests -v
+      - name: Build, install and test the Windows packages
+        shell: pwsh
+        run: ./packaging/build-windows.ps1 -TestInstall
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-x64
+          path: dist/DarkIntel-*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
   release:
     if: github.repository == 'NotanExpert2/DarkIntel' && github.ref == 'refs/heads/main'
-    needs: package
+    needs: [package, windows]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -65,7 +98,6 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          pattern: linux-*
           path: bundles
           merge-multiple: true
       - name: Publish tested installers and archives
@@ -83,10 +115,12 @@ jobs:
               test -s "DarkIntel-$version-linux-$cpu.$ext"
             done
           done
+          test -s "DarkIntel-$version-windows-x64-setup.exe"
+          test -s "DarkIntel-$version-windows-x64-portable.zip"
           sha256sum DarkIntel-* > SHA256SUMS
           cat SHA256SUMS
           gh release create "v$version" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "DarkIntel $version for Linux" \
-            --notes "Open the .deb installer on Ubuntu or extract the full .tar.gz archive and launch DarkIntel. Choose arm64 for NVIDIA DGX Spark and amd64 for Intel or AMD PCs. Python and the desktop runtime are bundled. The app opens a fictional demo offline. Public checks require confirmation. Use SHA256SUMS to verify downloads." \
+            --title "DarkIntel $version for Windows and Linux" \
+            --notes "For Windows x64, run the unsigned setup.exe or extract the full portable.zip and open DarkIntel.exe. On Linux open the .deb installer on Ubuntu or extract the full .tar.gz archive and launch DarkIntel. Choose arm64 for NVIDIA DGX Spark and amd64 for Intel or AMD PCs. Python and the desktop runtime are bundled. The app opens a fictional demo offline. Public checks require confirmation. Use SHA256SUMS to verify downloads." \
             DarkIntel-* SHA256SUMS
           gh release view "v$version" --repo "$GITHUB_REPOSITORY" --json url,assets
