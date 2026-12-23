@@ -1,6 +1,6 @@
 [project]
 name = "darkintel-review"
-version = "0.5.0"
+version = "0.6.0"
 description = "Check individual OSINT claims against dated public sources and preserve a verifiable report."
 requires-python = ">=3.10"
 dependencies = []
@@ -14,3 +14,6 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
 packages = ["darkintel", "darkintel.probes"]
+
+[project.optional-dependencies]
+desktop = ["PySide6-Essentials==6.8.0.2"]

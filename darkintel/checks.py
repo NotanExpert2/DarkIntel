@@ -71,7 +71,7 @@ def run(case):
     for n, e in enumerate(case.events):
         lo, hi = e.start.timestamp(), e.end.timestamp()
         if asks and not any(a <= lo and hi <= b for a, b in asks):
-            add("scope", f"{e.id} extends outside a single requested interval. Check the underlying timestamps.", e.id, e.where)
+            add("scope", f"{e.id} falls partly or entirely outside the requested time range. Check the individual timestamps.", e.id, e.where)
         if len(e.people) > 1:
             add("gap", f"{e.id} lists several profiles with one total of {e.hits}. The per-profile counts are unknown.", e.id, e.where)
         for other in case.events[:n]:

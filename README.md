@@ -6,11 +6,43 @@ DarkIntel helps reviewers compare a report with the original request, check whet
 
 Use it to ask a precise question about a field, a timestamp or a source. A matching network record alone cannot establish who held a device, accessed a site or visited a location.
 
-[Try the demo](#try-the-demo) · [Review a report](#review-a-report) · [Check public records](#check-public-records) · [Verify an export](#verify-an-export)
+[Get the app](#linux-desktop-app) · [Try the demo](#try-the-demo) · [Review a report](#review-a-report) · [Check public records](#check-public-records) · [Verify an export](#verify-an-export)
+
+## Linux desktop app
+
+[**Download DarkIntel for Linux**](https://github.com/NotanExpert2/DarkIntel/releases/latest) · [Check the build](https://github.com/NotanExpert2/DarkIntel/actions/workflows/linux.yml)
+
+| Computer | Installer for Ubuntu | Portable archive |
+| --- | --- | --- |
+| NVIDIA DGX Spark or another ARM64 desktop | `linux-arm64.deb` | `linux-arm64.tar.gz` |
+| Intel or AMD 64-bit PC | `linux-amd64.deb` | `linux-amd64.tar.gz` |
+
+Choose the file ending in the suffix for your computer. The packages target Ubuntu 22.04 and newer. The desktop bundles Python and Qt. You do not need a Python environment, an account or a GPU. The GitHub source ZIP is for development.
+
+1. Open the downloaded **.deb** in your software installer, select **Install**, then open **DarkIntel** from Applications. Alternatively, extract the entire **.tar.gz** and open the **DarkIntel** executable inside the extracted folder. Keep `_internal` beside it.
+2. Start with the fictional **Library demo**. Review the findings, compare the windows on the timeline, and select **Export report**. Save the displayed digest separately.
+3. Use **Edit copy** to adapt an example, **New review** to start with a blank JSON template, or **Open JSON** to load an existing transcription. PDF and image import are not supported.
+4. To try optional online checks, choose **Archive demo → Public records**. Select a source, inspect the request URLs, then choose **Review and send**. Nothing is submitted until you confirm. The latest completed run for this exact input appears in your export.
+5. **Verify export** checks a saved folder. To replay its source findings, load the original JSON first.
+
+![DarkIntel desktop showing the fictional library exercise](packaging/overview.png)
+
+### Installation from a terminal
+
+If your file manager has no software installer, open a terminal in the download folder. For example, on an ARM64 Ubuntu machine with the 0.6.0 installer, run the following commands.
+
+```sh
+sudo apt install ./DarkIntel-0.6.0-linux-arm64.deb
+darkintel-desktop
+```
+
+For Intel or AMD change `arm64` to `amd64`. To check a download, compare its `sha256sum` with the entry in **SHA256SUMS** from the release. Remove the installed app with `sudo apt remove darkintel-desktop`. This leaves your private review files in place.
 
 ## Try the demo
 
-Run from a Linux terminal with Git, Python 3.10 or newer, and system time zone data. No Python packages, accounts or API keys are required. After the download, the demo runs offline.
+The command-line interface is also available. Use `darkintel-desktop --cli` in place of `python3 -m darkintel` with your own JSON paths, or follow the source checkout instructions below.
+
+Run the source version from a Linux terminal with Git, Python 3.10 or newer, and system time zone data. No Python packages, accounts or API keys are required. After the download, the demo runs offline.
 
 ```sh
 git clone https://github.com/NotanExpert2/DarkIntel.git
@@ -45,7 +77,7 @@ Identifier types include `alias`, `account_id`, `email`, `phone`, `name`, `addre
 
 ## Check public records
 
-Only **`run`** makes network requests. **`plan`** previews them locally. The [public archive exercise](examples/public.json) checks an example homepage against a deliberately fictional server IP. It illustrates how to run the comparison without submitting any personal identifiers.
+In the CLI, only **`run`** makes network requests. **`plan`** previews them locally. The [public archive exercise](examples/public.json) checks an example homepage against a deliberately fictional server IP. It illustrates how to run the comparison without submitting any personal identifiers.
 
 ```sh
 python3 -m darkintel plan examples/public.json --probes archive,crawl -v
@@ -88,6 +120,21 @@ By default, `report` uses the latest completed run for the exact input file. To 
 The terminal, local database, HTML, JSON and raw responses may contain sensitive values. Files are **not encrypted** by DarkIntel. Keep them in protected storage. The default database directory is `~/.local/share/darkintel-review` unless `XDG_DATA_HOME` is set. To choose a private directory, put `--data /path/to/private-directory` before the subcommand and reuse it for subsequent commands.
 
 **Use fictional examples only in public issues and pull requests.** Never upload a report, working input, database, screenshot of real results, or response bundle. To report a bug, include your Python version, DarkIntel version and a minimal invented example.
+
+## Build the desktop from source
+
+Use Linux on the target processor with Python 3.10–3.12, a virtual environment, the Qt desktop system libraries and Debian packaging tools. The [release workflow](.github/workflows/linux.yml) lists the exact Ubuntu build steps. From the repository root run the following commands.
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install 'setuptools==80.9.0' 'pyinstaller==6.16.0' 'PySide6-Essentials==6.8.0.2'
+python -m darkintel.desktop --self-test
+python -m darkintel.desktop
+bash packaging/build-linux.sh
+```
+
+The build creates a portable archive and Debian installer under `dist/`. Bundles include the two fictional examples and dynamically linked Qt libraries. See [third-party notices](packaging/NOTICE.txt). Desktop tests run when the optional Qt dependencies are installed.
 
 ## Run the tests
 

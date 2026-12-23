@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=DarkIntel
+GenericName=Intelligence report reviewer
+Comment=Check claims, time windows and public records
+Exec=/opt/darkintel/DarkIntel %f
+Icon=darkintel
+Terminal=false
+Categories=Office;Utility;
+Keywords=Review;Reports;Timeline;OSINT;
+StartupWMClass=DarkIntel

@@ -1,0 +1,92 @@
+name: Linux desktop
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/linux.yml"
+      - "darkintel/__init__.py"
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-22.04
+            arch: amd64
+          - runner: ubuntu-22.04-arm
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    env:
+      QT_QPA_PLATFORM: offscreen
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Prepare native build
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y python3-venv python3-dev libgl1 libegl1 libxcb-cursor0 libxkbcommon-x11-0 libxcb-icccm4 libxcb-keysyms1 libxcb-xinerama0 xvfb xauth
+          python3 -m venv "$RUNNER_TEMP/build-env"
+          source "$RUNNER_TEMP/build-env/bin/activate"
+          python -m pip install 'pip==25.2'
+          python -m pip install 'setuptools==80.9.0' 'pyinstaller==6.16.0' 'PySide6-Essentials==6.8.0.2'
+      - name: Test, bundle and launch both packages
+        run: |
+          source "$RUNNER_TEMP/build-env/bin/activate"
+          python -m unittest discover -s tests -v
+          bash packaging/build-linux.sh
+          tar -xzf dist/*-linux-${{ matrix.arch }}.tar.gz -C "$RUNNER_TEMP"
+          "$RUNNER_TEMP/DarkIntel/DarkIntel" --self-test
+          sudo apt-get install -y ./dist/*-linux-${{ matrix.arch }}.deb
+          cd "$RUNNER_TEMP"
+          darkintel-desktop --self-test
+          QT_QPA_PLATFORM=xcb xvfb-run -a darkintel-desktop --window-test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-${{ matrix.arch }}
+          path: dist/DarkIntel-*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+  release:
+    if: github.repository == 'NotanExpert2/DarkIntel' && github.ref == 'refs/heads/main'
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: linux-*
+          path: bundles
+          merge-multiple: true
+      - name: Publish tested installers and archives
+        working-directory: bundles
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          files=(DarkIntel-*-linux-amd64.deb)
+          version="${files[0]#DarkIntel-}"
+          version="${version%-linux-amd64.deb}"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          for cpu in amd64 arm64; do
+            for ext in deb tar.gz; do
+              test -s "DarkIntel-$version-linux-$cpu.$ext"
+            done
+          done
+          sha256sum DarkIntel-* > SHA256SUMS
+          cat SHA256SUMS
+          gh release create "v$version" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "DarkIntel $version for Linux" \
+            --notes "Open the .deb installer on Ubuntu or extract the full .tar.gz archive and launch DarkIntel. Choose arm64 for NVIDIA DGX Spark and amd64 for Intel or AMD PCs. Python and the desktop runtime are bundled. The app opens a fictional demo offline. Public checks require confirmation. Use SHA256SUMS to verify downloads." \
+            DarkIntel-* SHA256SUMS
+          gh release view "v$version" --repo "$GITHUB_REPOSITORY" --json url,assets

@@ -12,3 +12,13 @@
 !/darkintel/probes/*.py
 !/tests/
 !/tests/test_*.py
+!/packaging/
+!/packaging/build-linux.sh
+!/packaging/darkintel.desktop
+!/packaging/darkintel.svg
+!/packaging/launcher.py
+!/packaging/NOTICE.txt
+!/.github/
+!/.github/workflows/
+!/.github/workflows/linux.yml
+!/packaging/overview.png
