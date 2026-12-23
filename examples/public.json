@@ -1,0 +1,9 @@
+{
+  "case": {"id": "archive-practice", "title": "Public archive exercise", "timezone": "UTC",
+           "incident_time": "2023-06-14T10:05:00Z"},
+  "inputs": {},
+  "claims": {"markers": [
+    {"type": "url", "value": "https://example.org/", "collection": "CC-MAIN-2023-50",
+     "reported_ip": "192.0.2.55", "search": true, "where": "Fictional service claim"}
+  ]}
+}

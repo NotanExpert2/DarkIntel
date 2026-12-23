@@ -1,0 +1,16 @@
+[project]
+name = "darkintel-review"
+version = "0.5.0"
+description = "Check individual OSINT claims against dated public sources and preserve a verifiable report."
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+darkintel = "darkintel.cli:main"
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["darkintel", "darkintel.probes"]

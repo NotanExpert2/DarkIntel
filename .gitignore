@@ -1,0 +1,14 @@
+# Default deny. Only the source, tests and two examples belong in this repository.
+*
+!/.gitignore
+!/README.md
+!/pyproject.toml
+!/examples/
+!/examples/demo.json
+!/examples/public.json
+!/darkintel/
+!/darkintel/*.py
+!/darkintel/probes/
+!/darkintel/probes/*.py
+!/tests/
+!/tests/test_*.py
