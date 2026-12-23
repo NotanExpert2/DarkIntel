@@ -10,13 +10,13 @@ Use it to ask a precise question about a field, a timestamp or a source. A match
 
 ## Windows desktop app
 
-[**Windows and Linux releases**](https://github.com/NotanExpert2/DarkIntel/releases/latest) · [Build status](https://github.com/NotanExpert2/DarkIntel/actions/workflows/linux.yml)
+[**Download Windows installer (.exe)**](https://github.com/NotanExpert2/DarkIntel/releases/download/v0.6.1/DarkIntel-0.6.1-windows-x64-setup.exe) · [**Portable ZIP**](https://github.com/NotanExpert2/DarkIntel/releases/download/v0.6.1/DarkIntel-0.6.1-windows-x64-portable.zip) · [Build status](https://github.com/NotanExpert2/DarkIntel/actions/workflows/linux.yml)
 
 For 64-bit Windows 10 or 11 on an Intel or AMD PC, download the **windows-x64-setup.exe** installer. Run it under your own Windows account, then launch **DarkIntel** from Start. The installer does not request administrator privileges.
 
 For a portable copy, download **windows-x64-portable.zip**, select **Extract All** and open **DarkIntel.exe**. Keep the entire extracted folder together. Python, Qt and time zone data are included. The portable app still saves its review database under your Windows profile.
 
-The Windows binaries are unsigned. Follow your organization's software policy. You can compare the result of `Get-FileHash .\DarkIntel-0.6.1-windows-x64-setup.exe -Algorithm SHA256` with **SHA256SUMS** on the release page.
+The Windows binaries are unsigned. Follow your organization's software policy. You can compare the result of `Get-FileHash .\DarkIntel-0.6.1-windows-x64-setup.exe -Algorithm SHA256` with [SHA256SUMS](https://github.com/NotanExpert2/DarkIntel/releases/download/v0.6.1/SHA256SUMS) on the release page.
 
 Open **Input guide** in the sidebar to see [which records to transcribe](INPUTS.md). Use **Library demo → Edit copy** to save a private working file. Use the **Archive demo** for optional public checks. Your selections require confirmation before transmission.
 
@@ -26,8 +26,8 @@ Open **Input guide** in the sidebar to see [which records to transcribe](INPUTS.
 
 | Computer | Installer for Ubuntu | Portable archive |
 | --- | --- | --- |
-| NVIDIA DGX Spark or another ARM64 desktop | [linux-arm64.deb](https://github.com/NotanExpert2/DarkIntel/releases/download/v0.6.0/DarkIntel-0.6.0-linux-arm64.deb) | [linux-arm64.tar.gz](https://github.com/NotanExpert2/DarkIntel/releases/download/v0.6.0/DarkIntel-0.6.0-linux-arm64.tar.gz) |
-| Intel or AMD 64-bit PC | [linux-amd64.deb](https://github.com/NotanExpert2/DarkIntel/releases/download/v0.6.0/DarkIntel-0.6.0-linux-amd64.deb) | [linux-amd64.tar.gz](https://github.com/NotanExpert2/DarkIntel/releases/download/v0.6.0/DarkIntel-0.6.0-linux-amd64.tar.gz) |
+| NVIDIA DGX Spark or another ARM64 desktop | [linux-arm64.deb](https://github.com/NotanExpert2/DarkIntel/releases/download/v0.6.1/DarkIntel-0.6.1-linux-arm64.deb) | [linux-arm64.tar.gz](https://github.com/NotanExpert2/DarkIntel/releases/download/v0.6.1/DarkIntel-0.6.1-linux-arm64.tar.gz) |
+| Intel or AMD 64-bit PC | [linux-amd64.deb](https://github.com/NotanExpert2/DarkIntel/releases/download/v0.6.1/DarkIntel-0.6.1-linux-amd64.deb) | [linux-amd64.tar.gz](https://github.com/NotanExpert2/DarkIntel/releases/download/v0.6.1/DarkIntel-0.6.1-linux-amd64.tar.gz) |
 
 Choose the installer for your computer, or use the portable archive if you prefer to run without installing. The packages target Ubuntu 22.04 and newer. The desktop bundles Python and Qt. You do not need a Python environment, an account or a GPU. The GitHub source ZIP is for development.
 
@@ -41,14 +41,14 @@ Choose the installer for your computer, or use the portable archive if you prefe
 
 ### Installation from a terminal
 
-If your file manager has no software installer, open a terminal in the download folder. For example, on an ARM64 Ubuntu machine with the 0.6.0 installer, run the following commands.
+If your file manager has no software installer, open a terminal in the download folder. For example, on an ARM64 Ubuntu machine with the 0.6.1 installer, run the following commands.
 
 ```sh
-sudo apt install ./DarkIntel-0.6.0-linux-arm64.deb
+sudo apt install ./DarkIntel-0.6.1-linux-arm64.deb
 darkintel-desktop
 ```
 
-For Intel or AMD change `arm64` to `amd64`. To check a download, compare its `sha256sum` with the entry in [SHA256SUMS](https://github.com/NotanExpert2/DarkIntel/releases/download/v0.6.0/SHA256SUMS). Remove the installed app with `sudo apt remove darkintel-desktop`. This leaves your private review files in place.
+For Intel or AMD change `arm64` to `amd64`. To check a download, compare its `sha256sum` with the entry in [SHA256SUMS](https://github.com/NotanExpert2/DarkIntel/releases/download/v0.6.1/SHA256SUMS). Remove the installed app with `sudo apt remove darkintel-desktop`. This leaves your private review files in place.
 
 ## Try the demo
 
