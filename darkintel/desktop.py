@@ -512,7 +512,7 @@ class Window(QMainWindow):
 
 def main():
     if "--self-test" in sys.argv[1:]:
-        os.environ["QT_QPA_PLATFORM"] = "offscreen"
+        os.environ["QT_QPA_PLATFORM"] = "windows" if os.name == "nt" else "offscreen"
     app = QApplication([sys.argv[0]])
     app.setApplicationName("DarkIntel")
     app.setDesktopFileName("darkintel")

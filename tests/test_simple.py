@@ -7,7 +7,8 @@ import unittest
 from unittest.mock import patch
 
 from darkintel import model, report, results
-os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+# Qt's Windows offscreen backend cannot supply usable fonts for text PDFs.
+os.environ.setdefault("QT_QPA_PLATFORM", "windows" if os.name == "nt" else "offscreen")
 try:
     import PySide6
 except ModuleNotFoundError:

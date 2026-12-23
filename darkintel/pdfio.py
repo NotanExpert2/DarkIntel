@@ -195,4 +195,9 @@ def summary(data):
     bad = b"/Trapped /False\n2\nendobj"
     if bad in raw[:512]:
         raw = raw.replace(bad, b"/Trapped/False\n>>\nendobj", 1)
+    # Fail visibly on platforms without usable fonts. Never deliver a blank summary.
+    from pypdf import PdfReader
+    pages = PdfReader(io.BytesIO(raw), strict=True).pages
+    if not pages or not all(page.extract_text().strip() for page in pages):
+        raise ValueError("The PDF has unreadable text. Check your installed desktop fonts and reopen DarkIntel.")
     return raw
