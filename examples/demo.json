@@ -1,6 +1,7 @@
 {
   "case": {
-    "id": "practice",
+    "id": "practice", "fictional": true,
+    "row_sum": 6, "all_rows": true, "sum_where": "Activity totals",
     "title": "Training exercise • The library kiosk",
     "timezone": "Europe/London",
     "incident_time": "2023-06-14T11:05",
@@ -16,7 +17,9 @@
   "claims": {
     "identifiers": [
       {"type": "alias", "person": "K", "value": "paperplane", "where": "Summary"},
-      {"type": "email", "person": "K", "value": "paperplane@example.org", "where": "Directory"},
+      {"type": "email", "person": "K", "value": "paperplane@example.org", "where": "Directory",
+       "assessment": {"finding": "supports", "same_claim": true, "cite": "Fictional library register, row K",
+                      "note": "The dated register lists this email for the kiosk profile."}},
       {"type": "ip", "value": "192.0.2.55", "where": "Service table", "search": false},
       {"type": "url", "value": "https://example.org/", "where": "Service table", "search": false}
     ],

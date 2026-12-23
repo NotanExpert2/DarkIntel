@@ -1,5 +1,5 @@
 """Native desktop review. Only a confirmed plan can reach a public source."""
-import json
+from copy import deepcopy
 import os
 from pathlib import Path
 import sys
@@ -8,9 +8,9 @@ from PySide6.QtCore import Qt, QThread, Signal
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (QApplication, QButtonGroup, QCheckBox, QDialog,
     QFileDialog, QFrame, QLineEdit, QMainWindow, QMessageBox, QPlainTextEdit,
-    QProgressBar, QScrollArea, QTextBrowser, QWidget)
+    QProgressBar, QProgressDialog, QScrollArea, QTextBrowser, QWidget)
 
-from . import VERSION, engine, model, reanalyze, report, store
+from . import VERSION, engine, forms, model, pdfio, reanalyze, report, store, views
 from .ui import (AMBER, INK, LOGO, ROOT, STYLE, TEAL, Timeline, box, button,
                  grid, icon, label, line, panel)
 
@@ -22,9 +22,9 @@ SOURCES = {
     "ipreg": ("IP registration", "Public IP to rdap.org and possibly one regional registry. Current range only."),
     "bssid": ("Hardware prefixes", "Fixed list from standards-oui.ieee.org. Device identifiers stay local."),
 }
-PAGES = [("Overview", "overview"), ("Claim review", "fields"), ("Timeline", "events"),
+PAGES = [("Results", "overview"), ("Source details", "fields"), ("Timeline", "events"),
          ("Public records", "sources"), ("Verify export", "verify")]
-BLANK = {"case": {"id": "review", "title": "New review", "timezone": "UTC", "asks": []},
+BLANK = {"case": {"id": "review", "title": "New review", "asks": []},
          "people": [], "inputs": {"identifiers": []},
          "claims": {"identifiers": [], "markers": [], "events": []}}
 
@@ -45,9 +45,25 @@ def information(owner, title, body, confirm=False):
 
 
 def export_review(db, case, run_id, directory):
-    path, sha = report.write(db, case, run_id, directory)
+    path, sha = report.write(db, case, run_id, directory, pdfio.summary)
     report.verify(path, sha)
     return path, sha
+
+
+class ReadPDF(QThread):
+    done = Signal(object, str)
+
+    def __init__(self, path):
+        super().__init__()
+        self.path = path
+
+    def run(self):
+        try:
+            output = pdfio.extract(self.path)
+        except Exception as err:
+            self.done.emit(None, str(err)[:330])
+        else:
+            self.done.emit(output, "")
 
 
 class Run(QThread):
@@ -72,9 +88,10 @@ class Run(QThread):
 
 
 class Window(QMainWindow):
-    def __init__(self, directory=None):
+    def __init__(self, directory=None, home=False):
         super().__init__()
         self.setWindowTitle("DarkIntel")
+        self.setAcceptDrops(True)
         self.setWindowIcon(QIcon(str(LOGO)))
         screen = self.screen().availableGeometry()
         self.resize(min(1150, screen.width() - 40), min(810, screen.height() - 65))
@@ -91,16 +108,16 @@ class Window(QMainWindow):
         rail.setObjectName("rail")
         rail.setFixedWidth(218)
         split.addWidget(rail)
-        side = box(rail, spacing=6, margin=17)
+        side = box(rail, spacing=3, margin=15)
         brand = line(side, 3)
         mark = label("")
         mark.setPixmap(self.windowIcon().pixmap(44, 44))
         brand.addWidget(mark)
         brand.addWidget(label("DarkIntel", "brand"), 1)
-        side.addSpacing(18)
-        self.open_btn = button("  Open JSON", self.choose, "open", "open", INK)
+        side.addSpacing(10)
+        self.open_btn = button("  Open file", self.choose, "open", "open", INK)
         side.addWidget(self.open_btn)
-        side.addSpacing(20)
+        side.addSpacing(14)
         side.addWidget(label("  REVIEW", "railHeading"))
         side.addSpacing(3)
         self.tabs = QButtonGroup(self)
@@ -125,7 +142,7 @@ class Window(QMainWindow):
         self.scroll = QScrollArea()
         self.scroll.setWidgetResizable(True)
         split.addWidget(self.scroll, 1)
-        self.open_path(DEMO)
+        self.home() if home else self.open_path(DEMO)
 
     def closeEvent(self, event):
         if self.worker is not None:
@@ -135,22 +152,94 @@ class Window(QMainWindow):
         self.db.close()
         super().closeEvent(event)
 
+    def home(self):
+        self.path = None
+        self.case = self.data = None
+        self.tabs.setExclusive(False)
+        for b in self.tabs.buttons():
+            b.setChecked(False)
+            b.setEnabled(False)
+        self.tabs.setExclusive(True)
+        page = QWidget()
+        layout = box(page, spacing=20, margin=42)
+        views.landing(self, layout)
+        self.scroll.setWidget(page)
+
+    def demo(self):
+        self.open_path(DEMO)
+
     def choose(self):
-        path, _ = QFileDialog.getOpenFileName(self, "Open review", "", "Review JSON (*.json)")
+        path, _ = QFileDialog.getOpenFileName(self, "Choose a report or review", "", "Reports and reviews (*.pdf *.json *.PDF *.JSON)")
         if path:
             self.open_path(Path(path))
 
+    def dragEnterEvent(self, event):
+        urls = event.mimeData().urls()
+        if (not self.worker and len(urls) == 1 and urls[0].isLocalFile()
+                and Path(urls[0].toLocalFile()).suffix.lower() in (".pdf", ".json")):
+            event.acceptProposedAction()
+
+    def dropEvent(self, event):
+        urls = event.mimeData().urls()
+        if not self.worker and len(urls) == 1 and urls[0].isLocalFile():
+            event.acceptProposedAction()
+            self.open_path(Path(urls[0].toLocalFile()))
+
     def open_path(self, path):
+        if self.worker:
+            return
+        if path.suffix.lower() == ".pdf":
+            self.read_pdf(path)
+            return
         try:
             case = model.load(path)
             last = store.latest_run(self.db, case.sha256)
-            data = report.gather(self.db, case, last["id"] if last else None)
+            data = report.gather(self.db, case,last["id"] if last else None)
         except Exception as err:
             information(self, "Could not open review", err)
             return
         self.path, self.case, self.data = path, case, data
+        for b in self.tabs.buttons():
+            b.setEnabled(True)
         self.selected = set()
         self.navigate(0)
+
+    def read_pdf(self, path):
+        self.reading = QProgressDialog("Reading text locally…", "", 0, 0, self)
+        self.reading.setWindowTitle("Import PDF")
+        self.reading.setWindowModality(Qt.WindowModal)
+        self.reading.setCancelButton(None)
+        self.reading.setMinimumDuration(0)
+        self.reading.show()
+        self.worker = ReadPDF(path)
+        self.worker.done.connect(self.pdf_done)
+        self.worker.start()
+
+    def pdf_done(self, output, error):
+        self.worker.wait()
+        self.worker = None
+        self.reading.close()
+        if error:
+            information(self, "Could not read this PDF", error + " You can still use New review.")
+            return
+        entries, empty, digest = output
+        if not entries:
+            information(self, "No recognizable entries", "Scans and unusual layouts need manual entry. The original file has not been changed.")
+            self.edit(True)
+            return
+        dialog = forms.ImportReview(self, entries, empty)
+        if not dialog.exec():
+            return
+        merge = False
+        if self.path and self.path not in (DEMO, PUBLIC):
+            choice = QMessageBox.question(self, "Add to this review?", "Add these fields to a copy of your open review? Choose No to start separately.",
+                                          QMessageBox.Yes | QMessageBox.No | QMessageBox.Cancel, QMessageBox.No)
+            if choice == QMessageBox.Cancel:
+                return
+            merge = choice == QMessageBox.Yes
+        raw = deepcopy(self.case.raw if merge else BLANK)
+        dialog.apply(raw,digest)
+        self.build_review(raw, "request" if dialog.role.currentIndex() else "report")
 
     def guide(self):
         dlg = QDialog(self)
@@ -166,126 +255,49 @@ class Window(QMainWindow):
         dlg.exec()
 
     def edit(self, fresh=False):
-        d = QDialog(self)
-        d.setWindowTitle("New review" if fresh else "Edit a copy")
-        d.resize(760, 640)
-        col = box(d, margin=20)
-        col.addWidget(label("New review" if fresh else "Edit a copy", "head"))
-        col.addWidget(label("Paste or edit JSON here. Save to a new private file. The original stays unchanged.", "hint", True))
-        editor = QPlainTextEdit()
-        editor.setPlainText(json.dumps(BLANK if fresh else self.case.raw, indent=2, ensure_ascii=False))
-        col.addWidget(editor, 1)
+        self.build_review(BLANK if fresh or not self.case else self.case.raw)
 
-        def save():
-            try:
-                content = editor.toPlainText()
-                case = model.parse(json.loads(content))
-                report.gather(self.db, case, None)
-                target, _ = QFileDialog.getSaveFileName(d, "Save new input", "review.json", "JSON (*.json)")
-                if not target:
-                    return
-                path = Path(target)
-                if path.suffix.lower() != ".json":
-                    path = Path(target + ".json")
-                with open(path, "x", encoding="utf-8", newline="", opener=lambda p, flags: os.open(p, flags, 0o600)) as handle:
-                    handle.write(content)
-                d.accept()
-                self.open_path(path)
-            except FileExistsError:
-                information(d, "Choose a new name", "An existing file will never be overwritten.")
-            except Exception as err:
-                information(d, "Could not save input", err)
-
-        row = line(col)
-        row.addStretch()
-        row.addWidget(button("Cancel", d.reject))
-        row.addWidget(button("Save and open", save, "primary"))
-        d.exec()
+    def build_review(self, raw, imported=False, focus=None):
+        dialog = forms.Builder(self, raw, imported)
+        if focus is not None:
+            dialog.focus_result(focus, len(self.case.claims))
+        if dialog.exec() and dialog.path:
+            self.open_path(dialog.path)
 
     def navigate(self, index):
         self.page = index
         self.tabs.button(index).setChecked(True)
         page = QWidget()
-        layout = box(page, spacing=17, margin=28)
+        layout = box(page, spacing=13, margin=24)
         top = line(layout)
         is_demo = self.path in (DEMO, PUBLIC)
         title = self.case.meta.get("title") or self.case.meta.get("id") or self.path.stem
         if self.path == DEMO:
             title = "The library kiosk"
         text = box(None, spacing=6)
-        text.addWidget(label(("FICTIONAL DEMO" if is_demo else "LOCAL REVIEW") + "    /    " +
+        text.addWidget(label(("FICTIONAL DEMO" if is_demo or self.case.meta.get("fictional") else "LOCAL REVIEW") + "    /    " +
                              self.path.name.replace("\n", " ")[:36], "eyebrow"))
         text.addWidget(label(str(title)[:80] if not index else PAGES[index][0], "title", True))
         top.addLayout(text, 1)
-        top.addWidget(button("Edit copy", self.edit, "", "edit"))
-        top.addWidget(button("  Export report", self.export, "primary", "export", "white"))
+        top.addWidget(button("Edit review", self.edit, "", "edit"))
+        top.addWidget(button("  Export PDF", self.export, "primary", "export", "white"))
         self.results = self.data["verdicts"]
         (self.overview, self.fields, self.events, self.sources, self.verify)[index](layout)
         self.scroll.setWidget(page)
         self.scroll.verticalScrollBar().setValue(0)
 
     def overview(self, layout):
-        stats = line(layout)
-        run = self.data["run"]
-        counts = self.data["issue_counts"]
-        for glyph, heading, num, color in [
-                ("fields", "Claim fields", len(self.case.claims), TEAL),
-                ("echo", "Repeated inputs", counts["echo"], "#366ca2"),
-                ("events", "Reported hits", self.results["reported_hits"], "#366ca2"),
-                ("notice", "Timing flags", counts["scope"], AMBER)]:
-            card = panel(stats, 15, 1)
-            head = line(card)
-            head.addWidget(label(num, "number"))
-            head.addStretch()
-            symbol = label("")
-            symbol.setPixmap(icon(glyph, color).pixmap(24, 24))
-            head.addWidget(symbol)
-            card.addWidget(label(heading, "hint"))
-        if self.case.events:
-            graph = panel(layout)
-            row = line(graph)
-            row.addWidget(label("Reported windows", "head"))
-            row.addWidget(label(self.case.meta.get("timezone", "UTC"), "tag"))
-            row.addStretch()
-            row.addWidget(button("View timeline  →", lambda: self.navigate(2), "link"))
-            graph.addWidget(Timeline(self.case))
-            note = "Showing the first five windows. " if len(self.case.events) > 5 else ""
-            graph.addWidget(label(note + "Counts come from the report. Overlapping windows alone do not prove double counting.", "hint", True))
-        card = panel(layout)
-        row = line(card)
-        row.addWidget(label("Review findings", "head"))
-        row.addStretch()
-        row.addWidget(button("All fields  →", lambda: self.navigate(1), "link"))
-        order = ["review", "scope", "echo", "gap", "unanchored", "consistent", "info"]
-        for item in sorted(self.data["issues"], key=lambda i: order.index(i["kind"]))[:3]:
-            row = line(card)
-            tag = label(item["kind"].title(), "tag")
-            if item["kind"] in ("scope", "gap", "review"):
-                tag.setStyleSheet("color:#975211;background:#fff0dd")
-            row.addWidget(tag)
-            row.addWidget(label(item["text"], wrap=True), 1)
-        if not self.data["issues"]:
-            card.addWidget(label("No internal flags. Independent support still requires source records.", "hint"))
-        bottom = line(layout)
-        if run:
-            status = f"Run {run['id']}   ·   {len(self.data['receipts'])} saved responses   ·   {run['started']}"
-            if any(f["verdict"] == "error" or f["detail"].get("incomplete") for f in self.data["findings"]):
-                status += "   ·   Incomplete coverage"
-        else:
-            status = "Local analysis only. No public source results for this file."
-        bottom.addWidget(label(status, "hint", True), 1)
-        bottom.addWidget(button("Public records  →", lambda: self.navigate(3), "link"))
-        layout.addStretch()
+        views.result_view(self, layout)
 
     def fields(self, layout):
         layout.addWidget(label("Field comparisons", "head"))
         rows = []
-        for c in self.results["claims"]:
-            status = engine.VERDICTS[c["verdict"]]
+        for c, outcome in zip(self.results["claims"], self.data["results"]):
+            status = outcome["status"]
             if c["incomplete"]:
                 status += " · incomplete"
             rows.append((c["kind"], c["value"], c["person"] or "—", c["where"] or "—", status))
-        layout.addWidget(grid(["Type", "Reported value", "Profile", "Source", "Review"], rows,
+        layout.addWidget(grid(["Type", "Reported value", "Profile", "Source", "Result"], rows,
                               [100, 0, 130, 120, 165], 180), 1)
         layout.addWidget(label("All internal findings", "head"))
         layout.addWidget(grid(["Check", "Observation", "Source"],
@@ -309,8 +321,11 @@ class Window(QMainWindow):
 
     def sources(self, layout):
         card = panel(layout, 16)
-        card.addWidget(label("Select sources", "head"))
-        card.addWidget(label("Only eligible homepage and public IP claims marked search=true can be sent. "
+        heading = line(card)
+        heading.addWidget(label("Choose public sources", "head"))
+        heading.addStretch()
+        heading.addWidget(button("Use available checks", self.available, "link"))
+        card.addWidget(label("Only approved websites and public IPs can be sent. "
                              "Direct requests may be logged. Use the Archive demo for a sample query.", "hint", True))
         self.opts = {}
         for name, (title, description) in SOURCES.items():
@@ -327,7 +342,7 @@ class Window(QMainWindow):
         self.preview_text.setMinimumHeight(105)
         layout.addWidget(label("Outgoing requests", "head"))
         layout.addWidget(self.preview_text, 1)
-        self.run_btn = button("Review and send", self.send, "primary")
+        self.run_btn = button("Confirm checks", self.send, "primary")
         row = line(layout)
         self.status = label("", "hint", True)
         row.addWidget(self.status, 1)
@@ -342,6 +357,17 @@ class Window(QMainWindow):
             rows = [(f["probe"], f["verdict"] + (" · partial" if f["detail"].get("incomplete") else ""), f["summary"])
                     for f in self.data["findings"]]
             layout.addWidget(grid(["Source", "Result", "Finding"], rows, [108, 166, 0], 140), 1)
+
+    def available(self):
+        for name, opt in self.opts.items():
+            try:
+                applicable = engine.plan(self.case, self.cfg, {name})["jobs"]
+            except ValueError as err:
+                information(self, "Review this field", err)
+                return
+            opt.setChecked(bool(applicable))
+        if not self.selected:
+            self.preview_text.setPlainText("No eligible lookups. Edit the review to allow a public website or IP, or add a device prefix.")
 
     def preview(self):
         self.selected = {name for name, opt in self.opts.items() if opt.isChecked()}
@@ -394,9 +420,7 @@ class Window(QMainWindow):
             information(self, "Could not complete the run", error)
             return
         self.data = report.gather(self.db, self.case, rid)
-        self.navigate(3)
-        self.status.setText(f"Run {rid} saved. Review the source results below.")
-        self.scroll.verticalScrollBar().setValue(self.scroll.verticalScrollBar().maximum())
+        self.navigate(0)
 
     def export(self):
         dest = QFileDialog.getExistingDirectory(self, "Select a parent folder for the private export")
@@ -414,7 +438,7 @@ class Window(QMainWindow):
         dlg.setWindowTitle("Export verified")
         dlg.resize(610, 265)
         body = box(dlg, margin=22)
-        body.addWidget(label("Report saved and verified", "head"))
+        body.addWidget(label("PDF and evidence saved", "head"))
         body.addWidget(label("Keep this folder private. Save the manifest digest separately for later verification.", "hint", True))
         path = label(out, wrap=True)
         path.setTextInteractionFlags(Qt.TextSelectableByMouse)
@@ -427,15 +451,16 @@ class Window(QMainWindow):
         actions.addWidget(button("Copy digest", lambda: QApplication.clipboard().setText(sha)))
         actions.addStretch()
         actions.addWidget(button("Done", dlg.accept))
-        actions.addWidget(button("Open report", lambda: self.open_report(out), "primary"))
+        actions.addWidget(button("Open details", lambda: self.open_report(out)))
+        actions.addWidget(button("Open PDF", lambda: self.open_report(out, "Summary.pdf"), "primary"))
         dlg.exec()
 
-    def open_report(self, directory):
+    def open_report(self, directory, filename="report.html"):
         if os.name == "nt":
             try:
-                os.startfile(str((directory / "report.html").absolute()))
+                os.startfile(str((directory / filename).absolute()))
             except OSError as err:
-                information(self, "Open report.html in your browser", err)
+                information(self, f"Open {filename} in the export folder", err)
             return
         import subprocess
         env = dict(os.environ)
@@ -445,9 +470,9 @@ class Window(QMainWindow):
             if "LD_LIBRARY_PATH_ORIG" in env:
                 env["LD_LIBRARY_PATH"] = env["LD_LIBRARY_PATH_ORIG"]
         try:
-            subprocess.Popen(["xdg-open", str(directory / "report.html")], env=env, start_new_session=True)
+            subprocess.Popen(["xdg-open", str(directory / filename)], env=env, start_new_session=True)
         except OSError as err:
-            information(self, "Open report.html in your browser", err)
+            information(self, f"Open {filename} in the export folder", err)
 
     def verify(self, layout):
         card = panel(layout)
@@ -497,7 +522,11 @@ def main():
         from tempfile import TemporaryDirectory
         with TemporaryDirectory() as tmp:
             assert "Original request" in (ROOT / "INPUTS.md").read_text(encoding="utf-8")
-            window = Window(Path(tmp) / "db")
+            window = Window(Path(tmp) / "db", home=True)
+            window.show()
+            app.processEvents()
+            assert window.case is None and not window.grab().isNull()
+            window.demo()
             window.show()
             for i in range(len(PAGES)):
                 window.navigate(i)
@@ -505,6 +534,11 @@ def main():
                 assert not window.grab().isNull()
             assert window.data["issue_counts"]["scope"] == 2
             export_review(window.db, window.case, None, Path(tmp) / "export")
+            from pypdf import PdfReader
+            output = Path(tmp) / "export" / "Summary.pdf"
+            assert PdfReader(str(output), strict=True).metadata.title == "Claim results"
+            assert pdfio.extract(output)[0]
+            assert {r["status"] for r in window.data["results"]} == set(views.results.COLORS)
             window.open_path(PUBLIC)
             window.navigate(3)
             window.opts["crawl"].setChecked(True)
@@ -514,13 +548,13 @@ def main():
             print("DarkIntel desktop self-test passed")
         return 0
     try:
-        window = Window()
+        window = Window(home=True)
     except Exception as err:
         information(None, "DarkIntel could not start", err)
         return 1
+    window.show()
     if len(sys.argv) > 1:
         window.open_path(Path(sys.argv[1]))
-    window.show()
     return app.exec()
 
 

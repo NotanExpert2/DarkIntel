@@ -1,24 +1,39 @@
 # DarkIntel
 
-**Which claims in a digital intelligence report can you independently reproduce?**
+Check an intelligence report one claim at a time. Drop in a text PDF or enter a claim by hand. DarkIntel shows **what the report says, the result and why**. Double-click a claim for its source and what to check next.
 
-DarkIntel helps reviewers compare a report with the original request, check whether the timeline adds up, and look for independent public records. It produces a local HTML report and a machine-readable record of each check. A second reviewer can re-run the source parsers on the saved responses offline.
+[Windows installer](https://github.com/NotanExpert2/DarkIntel/releases/download/v0.7.0/DarkIntel-0.7.0-windows-x64-setup.exe) · [Linux for Intel/AMD](https://github.com/NotanExpert2/DarkIntel/releases/download/v0.7.0/DarkIntel-0.7.0-linux-amd64.deb) · [Linux for DGX Spark / ARM64](https://github.com/NotanExpert2/DarkIntel/releases/download/v0.7.0/DarkIntel-0.7.0-linux-arm64.deb) · [Portable builds and checksums](https://github.com/NotanExpert2/DarkIntel/releases/latest)
 
-Use it to ask a precise question about a field, a timestamp or a source. A matching network record alone cannot establish who held a device, accessed a site or visited a location.
+![DarkIntel results for the fictional library exercise](packaging/overview.png)
 
-[Windows](#windows-desktop-app) · [Linux](#linux-desktop-app) · [Input guide](INPUTS.md) · [Try the demo](#try-the-demo) · [Review a report](#review-a-report) · [Check public records](#check-public-records) · [Verify an export](#verify-an-export)
+## Your first review
+
+1. Choose **Try the fictional demo**. Select **Wrong** to see why a stated sum of six fails when the two rows add up to five. Select **Show all** to see why those events still need original records.
+2. Open a local text PDF or choose **New review**. For PDFs, pick the document type and check each suggestion against the original. Enter other claims by hand. Use **Original request** for values the requester supplied. Pick a local time zone before adding events. The [input guide](INPUTS.md) walks through each field.
+3. Choose **Save and open** to create a private review file. No JSON editing is required. Select a result to filter, search the table or double-click a row for its source. **Timeline** and **Source details** show the supporting checks.
+4. Optionally open **Check public records → Use available checks**. Review destinations and values before confirming. The PDF stays on your computer. The **Archive demo** lets you try a public query with a fictional example.
+5. Choose **Export PDF**. The new folder includes **Summary.pdf**, a detailed HTML report, JSON, a manifest and the available source responses. Keep the folder private and save the displayed digest separately.
+
+| Result | Meaning |
+| --- | --- |
+| **Supported** | Evidence agrees with the specific claim, such as a recorded server address in an archived response. |
+| **Unsupported** | The available records do not back the claim. A repeated input or an absent match cannot establish that a claim is false. |
+| **Wrong** | The complete entered rows contradict their stated sum, or a reviewer documents a direct contradiction for the same fact and period. |
+| **Unclear** | A check is pending, incomplete, unsuccessful or conflicting, or the timing cannot be established. |
+
+Reviewer assessments require a citation, an explanation and confirmation of scope. They are labeled separately. A matching public record cannot establish who held a device, visited a website or was physically present.
+
+**PDF limits** — Import suggests fields and some single-line event rows from selectable text. Review the source excerpt and fill in any missing claims. Scans and screenshots need manual entry. The app does not automatically interpret the full narrative. See the [input guide](INPUTS.md) for size limits and examples.
 
 ## Windows desktop app
 
-[**Download Windows installer (.exe)**](https://github.com/NotanExpert2/DarkIntel/releases/download/v0.6.1/DarkIntel-0.6.1-windows-x64-setup.exe) · [**Portable ZIP**](https://github.com/NotanExpert2/DarkIntel/releases/download/v0.6.1/DarkIntel-0.6.1-windows-x64-portable.zip) · [Build status](https://github.com/NotanExpert2/DarkIntel/actions/workflows/linux.yml)
+[**Download Windows installer (.exe)**](https://github.com/NotanExpert2/DarkIntel/releases/download/v0.7.0/DarkIntel-0.7.0-windows-x64-setup.exe) · [**Portable ZIP**](https://github.com/NotanExpert2/DarkIntel/releases/download/v0.7.0/DarkIntel-0.7.0-windows-x64-portable.zip) · [Build status](https://github.com/NotanExpert2/DarkIntel/actions/workflows/linux.yml)
 
 For 64-bit Windows 10 or 11 on an Intel or AMD PC, download the **windows-x64-setup.exe** installer. Run it under your own Windows account, then launch **DarkIntel** from Start. The installer does not request administrator privileges.
 
 For a portable copy, download **windows-x64-portable.zip**, select **Extract All** and open **DarkIntel.exe**. Keep the entire extracted folder together. Python, Qt and time zone data are included. The portable app still saves its review database under your Windows profile.
 
-The Windows binaries are unsigned. Follow your organization's software policy. You can compare the result of `Get-FileHash .\DarkIntel-0.6.1-windows-x64-setup.exe -Algorithm SHA256` with [SHA256SUMS](https://github.com/NotanExpert2/DarkIntel/releases/download/v0.6.1/SHA256SUMS) on the release page.
-
-Open **Input guide** in the sidebar to see [which records to transcribe](INPUTS.md). Use **Library demo → Edit copy** to save a private working file. Use the **Archive demo** for optional public checks. Your selections require confirmation before transmission.
+The Windows binaries are unsigned. Follow your organization's software policy. You can compare the result of `Get-FileHash .\DarkIntel-0.7.0-windows-x64-setup.exe -Algorithm SHA256` with [SHA256SUMS](https://github.com/NotanExpert2/DarkIntel/releases/download/v0.7.0/SHA256SUMS) on the release page.
 
 ## Linux desktop app
 
@@ -26,35 +41,30 @@ Open **Input guide** in the sidebar to see [which records to transcribe](INPUTS.
 
 | Computer | Installer for Ubuntu | Portable archive |
 | --- | --- | --- |
-| NVIDIA DGX Spark or another ARM64 desktop | [linux-arm64.deb](https://github.com/NotanExpert2/DarkIntel/releases/download/v0.6.1/DarkIntel-0.6.1-linux-arm64.deb) | [linux-arm64.tar.gz](https://github.com/NotanExpert2/DarkIntel/releases/download/v0.6.1/DarkIntel-0.6.1-linux-arm64.tar.gz) |
-| Intel or AMD 64-bit PC | [linux-amd64.deb](https://github.com/NotanExpert2/DarkIntel/releases/download/v0.6.1/DarkIntel-0.6.1-linux-amd64.deb) | [linux-amd64.tar.gz](https://github.com/NotanExpert2/DarkIntel/releases/download/v0.6.1/DarkIntel-0.6.1-linux-amd64.tar.gz) |
+| NVIDIA DGX Spark or another ARM64 desktop | [linux-arm64.deb](https://github.com/NotanExpert2/DarkIntel/releases/download/v0.7.0/DarkIntel-0.7.0-linux-arm64.deb) | [linux-arm64.tar.gz](https://github.com/NotanExpert2/DarkIntel/releases/download/v0.7.0/DarkIntel-0.7.0-linux-arm64.tar.gz) |
+| Intel or AMD 64-bit PC | [linux-amd64.deb](https://github.com/NotanExpert2/DarkIntel/releases/download/v0.7.0/DarkIntel-0.7.0-linux-amd64.deb) | [linux-amd64.tar.gz](https://github.com/NotanExpert2/DarkIntel/releases/download/v0.7.0/DarkIntel-0.7.0-linux-amd64.tar.gz) |
 
 Choose the installer for your computer, or use the portable archive if you prefer to run without installing. The packages target Ubuntu 22.04 and newer. The desktop bundles Python and Qt. You do not need a Python environment, an account or a GPU. The GitHub source ZIP is for development.
 
 1. Open the downloaded **.deb** in your software installer, select **Install**, then open **DarkIntel** from Applications. Alternatively, extract the entire **.tar.gz** and open the **DarkIntel** executable inside the extracted folder. Keep `_internal` beside it. The portable version needs standard Linux desktop libraries, including `libxcb-shape0`. The Ubuntu installer declares these dependencies for you.
-2. Start with the fictional **Library demo**. Review the findings, compare the windows on the timeline, and select **Export report**. Save the displayed digest separately.
-3. Use **Edit copy** to adapt an example, **New review** to start with a blank JSON template, or **Open JSON** to load an existing transcription. PDF and image import are not supported.
-4. To try optional online checks, choose **Archive demo → Public records**. Select a source, inspect the request URLs, then choose **Review and send**. Nothing is submitted until you confirm. The latest completed run for this exact input appears in your export.
-5. **Verify export** checks a saved folder. To replay its source findings, load the original JSON first.
-
-![DarkIntel desktop showing the fictional library exercise](packaging/overview.png)
+2. Launch DarkIntel, then follow [Your first review](#your-first-review).
 
 ### Installation from a terminal
 
-If your file manager has no software installer, open a terminal in the download folder. For example, on an ARM64 Ubuntu machine with the 0.6.1 installer, run the following commands.
+If your file manager has no software installer, open a terminal in the download folder. For example, on an ARM64 Ubuntu machine with the 0.7.0 installer, run the following commands.
 
 ```sh
-sudo apt install ./DarkIntel-0.6.1-linux-arm64.deb
+sudo apt install ./DarkIntel-0.7.0-linux-arm64.deb
 darkintel-desktop
 ```
 
-For Intel or AMD change `arm64` to `amd64`. To check a download, compare its `sha256sum` with the entry in [SHA256SUMS](https://github.com/NotanExpert2/DarkIntel/releases/download/v0.6.1/SHA256SUMS). Remove the installed app with `sudo apt remove darkintel-desktop`. This leaves your private review files in place.
+For Intel or AMD change `arm64` to `amd64`. To check a download, compare its `sha256sum` with the entry in [SHA256SUMS](https://github.com/NotanExpert2/DarkIntel/releases/download/v0.7.0/SHA256SUMS). Remove the installed app with `sudo apt remove darkintel-desktop`. This leaves your private review files in place.
 
 ## Try the demo
 
 The command-line interface is also available. On Windows run `.\DarkIntelCLI.exe` from the app folder in PowerShell. Use `darkintel-desktop --cli` in place of `python3 -m darkintel` with your own JSON paths, or follow the source checkout instructions below.
 
-Run the source version from a Linux terminal with Git, Python 3.10 or newer, and system time zone data. No Python packages, accounts or API keys are required. After the download, the demo runs offline.
+Run the source version from a Linux terminal with Git, Python 3.10 or newer, and system time zone data. No Python packages, accounts or API keys are required. After the download, the demo runs offline. The command line exports HTML and JSON. Use the desktop for PDF import and export.
 
 ```sh
 git clone https://github.com/NotanExpert2/DarkIntel.git
@@ -77,15 +87,6 @@ In the [fictional library exercise](examples/demo.json), a reviewer requests act
 | The second window ends three minutes after the requested cutoff. | What were the actual timestamps? Did any hit fall outside the request? |
 
 The overlap alone does **not** show double counting. The export retains the reported totals and lists the original records needed to resolve each question.
-
-## Review a report
-
-1. Make a working copy of the demo **outside the repository**. Transcribe the fields you want to test into JSON. DarkIntel does not read PDFs or images.
-2. Put the original request in `inputs.identifiers` and the vendor's statements in `claims.identifiers`, `claims.markers` and `claims.events`. Use `where` for the source page or section. Use short profile labels when names are unnecessary.
-3. Set `case.timezone` to an IANA time zone. Enter time windows in `case.asks`. Use ISO timestamps with explicit offsets around daylight saving changes. Each event can include `time`, `plus_minus_min`, `hits`, and a `profile` array of identifiers.
-4. Run `check` first. Review the transcription and the original report side by side. Use `report` at any point to export the local findings.
-
-Identifier types include `alias`, `account_id`, `email`, `phone`, `name`, `address`, `dob`, `url`, `ip`, `mac` and `oui`. Store values as strings. Use the same `person` ID across rows that refer to the same profile and declare each ID in `people`. Matching fields can come from the same underlying record.
 
 ## Check public records
 
@@ -123,13 +124,13 @@ Keep the original input and the printed manifest SHA-256 digest separately from 
 python3 -m darkintel verify out/public --sha256 YOUR_SAVED_DIGEST --reanalyze --case examples/public.json
 ```
 
-`verify` checks the JSON, regenerated HTML, manifest and raw response files. Without a separately saved digest, it checks internal consistency only. `--reanalyze` needs an export from a source run and the unchanged input file. It rechecks source findings offline. These checks cannot establish whether the source was accurate or complete.
+`verify` checks the JSON, regenerated HTML, manifest, desktop PDF when present and raw response files. Without a separately saved digest, it checks internal consistency only. `--reanalyze` needs an export from a source run and the unchanged input file. It rechecks source findings offline. These checks cannot establish whether the source was accurate or complete.
 
 By default, `report` uses the latest completed run for the exact input file. To combine runs, add `--run 1,2` using your own run IDs. Each source comes from the latest selected run that queried it.
 
 ## Keep reviews private
 
-The terminal, local database, HTML, JSON and raw responses may contain sensitive values. Files are **not encrypted** by DarkIntel. Keep them in protected storage. Windows stores reviews in `%LOCALAPPDATA%\darkintel-review`. Removing the program leaves these files in place. On Linux the default database directory is `~/.local/share/darkintel-review` unless `XDG_DATA_HOME` is set. To choose a private directory, put `--data /path/to/private-directory` before the subcommand and reuse it for subsequent commands.
+The terminal, local database, PDF, HTML, JSON and raw responses may contain sensitive values. Files are **not encrypted** by DarkIntel. Keep them in protected storage. Windows stores reviews in `%LOCALAPPDATA%\darkintel-review`. Removing the program leaves these files in place. On Linux the default database directory is `~/.local/share/darkintel-review` unless `XDG_DATA_HOME` is set. To choose a private directory, put `--data /path/to/private-directory` before the subcommand and reuse it for subsequent commands.
 
 **Use fictional examples only in public issues and pull requests.** Never upload a report, working input, database, screenshot of real results, or response bundle. To report a bug, include your Python version, DarkIntel version and a minimal invented example.
 
@@ -138,7 +139,7 @@ The terminal, local database, HTML, JSON and raw responses may contain sensitive
 On Windows x64, use PowerShell 7, Inno Setup 6 and a fresh Python 3.13 environment. Run these commands in the repository root. Select a new output location for confidential reviews and avoid shared folders.
 
 ```powershell
-python -m pip install "setuptools==80.9.0" "pyinstaller==6.16.0" "PySide6-Essentials==6.8.0.2" "tzdata==2026.6"
+python -m pip install "setuptools==80.9.0" "pyinstaller==6.16.0" "PySide6-Essentials==6.8.0.2" "pypdf==7.4.2" "tzdata==2026.6"
 python -m unittest discover -s tests -v
 ./packaging/build-windows.ps1
 ```
@@ -148,7 +149,7 @@ The Windows build produces an installer and a portable ZIP in `dist`. Use Linux 
 ```sh
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install 'setuptools==80.9.0' 'pyinstaller==6.16.0' 'PySide6-Essentials==6.8.0.2'
+python -m pip install 'setuptools==80.9.0' 'pyinstaller==6.16.0' 'PySide6-Essentials==6.8.0.2' 'pypdf==7.4.2'
 python -m darkintel.desktop --self-test
 python -m darkintel.desktop
 bash packaging/build-linux.sh

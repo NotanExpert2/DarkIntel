@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 import re
 
-from . import VERSION, checks, engine, store
+from . import VERSION, checks, engine, store, results
 
 
 def h(value):
@@ -58,6 +58,7 @@ def gather(db, case, run_id):
     data = dict(tool=f"DarkIntel {VERSION}", case_file_sha256=case.sha256, case=case.meta, run=run,
                 issues=issues, issue_counts=checks.summarize(issues), verdicts=result, findings=findings,
                 receipts=receipts, discovery=engine.discovery(case, result))
+    data["results"] = results.evaluate(case, data)
     if runs:
         data["runs"] = runs
     return data
@@ -120,6 +121,23 @@ def source(r):
     return f"<code>{h(url)}</code>"
 
 
+def simple_html(rows):
+    cards, lines = [], []
+    for state, (fg, bg) in results.COLORS.items():
+        count = sum(r["status"] == state for r in rows)
+        cards.append(f'<div class="stat" style="color:{fg};background:{bg}"><strong>{count}</strong>{state}</div>')
+    for row in rows:
+        fg, bg = results.COLORS[row["status"]]
+        tag = f'<b style="display:inline-block;padding:4px 8px;border-radius:5px;background:{bg};color:{fg}">{h(row["status"])}</b>'
+        links = " ".join(f'<a href="#r{int(n)}">#{int(n)}</a>' for n in row["receipts"])
+        lines.append([f'<b>{h(row["title"])}</b><br><small>{h(row["where"])}</small>', tag,
+                      f'{h(row["why"])}<br><small>{h(row["source"])} {links}</small>'
+                      f'<details><summary>What to check next</summary>{h(row["next"])}</details>'])
+    return ('<div class="band">' + "".join(cards) + '</div><h2>Claim results</h2>'
+            '<p>Unsupported means the available records do not back the claim. Only a direct contradiction earns Wrong. '
+            'Reviewer entries reflect the cited assessment.</p>' + table(["Claim", "Result", "Why"], lines))
+
+
 def html(data, case=None):
     body, sha = manifest(data)
     meta, result = data["case"], data["verdicts"]
@@ -136,6 +154,9 @@ def html(data, case=None):
         parts.append("<aside><b>Combined from several runs.</b> Each source comes whole from the latest run that queried it: "
                      + "; ".join(f"run {h(r['id'])} ({h(r['started'])}, {h(r['version'])}): {h(', '.join(r['sources']) or 'superseded')}"
                                  for r in data["runs"]) + ".</aside>")
+    if "results" in data:
+        parts.append(simple_html(data["results"]))
+        parts.append("<details><summary>Evidence, internal checks and technical details</summary>")
     stats = [(len({f["target"] for f in found.values() if f["verdict"] == "reference"}), "fields with references"),
              (len({n for f in found.values() if f["verdict"] == "error" for n in f["receipts"]}), "receipts with errors"),
              (result["reported_hits"], "reported hits"), (len(events), "reported windows")]
@@ -204,6 +225,8 @@ def html(data, case=None):
     if rows:
         parts.append(table(["Source", "Request or origin", "Receipt time · UTC and SHA-256"], rows))
     parts.append(f"<p>Case SHA-256<br><code>{h(data['case_file_sha256'])}</code></p><p>Manifest SHA-256<br><code>{sha}</code></p>")
+    if "results" in data:
+        parts.append("</details>")
     page = ('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
             '<meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" '
             'content="default-src &#39;none&#39;; style-src &#39;unsafe-inline&#39;">'
@@ -215,8 +238,11 @@ def serialize(data):
     return (json.dumps(data, indent=2, allow_nan=False) + "\n").encode()
 
 
-def write(db, case, run_id, out_dir):
+def write(db, case, run_id, out_dir, pdf_writer=None):
     data = gather(db, case, run_id)
+    if pdf_writer:
+        pdf = pdf_writer(data)
+        data["pdf_sha256"] = digest(pdf)
     page, body, sha = html(data)
     data["manifest_sha256"] = sha
     out = Path(out_dir).expanduser()
@@ -235,6 +261,8 @@ def write(db, case, run_id, out_dir):
         if digest(raw) != r["sha256"]:
             raise ValueError("Receipt changed while exporting.")
         put(filename(r), raw)
+    if pdf_writer:
+        put("Summary.pdf", pdf)
     put("report.html", page.encode())
     put("report.json", serialize(data))
     put("manifest.txt", body.encode())
@@ -259,6 +287,8 @@ def verify(directory, expected=None):
     if sha != data["manifest_sha256"] or (expected is not None and sha != expected):
         raise ValueError("Manifest digest mismatch.")
     files = {"report.json": digest(serialize(data)), "manifest.txt": sha, "report.html": digest(page.encode())}
+    if "pdf_sha256" in data:
+        files["Summary.pdf"] = data["pdf_sha256"]
     files.update({filename(r): r["sha256"] for r in data["receipts"]})
     if {p.relative_to(root).as_posix() for p in paths} != set(files) | {"receipts"}:
         raise ValueError("Missing or unexpected export files.")

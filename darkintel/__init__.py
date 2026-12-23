@@ -1,2 +1,2 @@
 """DarkIntel reviews individual claims in third-party intelligence reports."""
-VERSION = "0.6.1"
+VERSION = "0.7.0"

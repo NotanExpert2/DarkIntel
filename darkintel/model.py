@@ -9,7 +9,7 @@ import json
 import re
 from zoneinfo import ZoneInfo
 
-ID_TYPES = ("oui", "phone", "email", "alias", "account_id", "mac", "ip", "url", "dob", "address", "name")
+ID_TYPES = ("statement", "oui", "phone", "email", "alias", "account_id", "mac", "ip", "url", "dob", "address", "name")
 
 
 def norm(kind, value):

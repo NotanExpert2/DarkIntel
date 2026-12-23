@@ -24,7 +24,7 @@ cp /usr/share/common-licenses/{GPL-3,LGPL-3} "$app/licenses/"
 python - "$app/licenses" <<'PY'
 import pathlib, sys, sysconfig, shutil, importlib.metadata as md
 out = pathlib.Path(sys.argv[1])
-for name in ('pyinstaller', 'shiboken6', 'PySide6-Essentials'):
+for name in ('pyinstaller', 'shiboken6', 'PySide6-Essentials', 'pypdf'):
     dist = md.distribution(name)
     for rel in dist.files or []:
         if rel.name.lower().startswith(('license', 'copying', 'notice')) and dist.locate_file(rel).is_file():

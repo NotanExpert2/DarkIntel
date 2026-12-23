@@ -37,8 +37,9 @@ QPushButton:focus {border-color:#159e91}
 QPushButton#primary {background:#087e72; color:white; border-color:#087e72}
 QPushButton#primary:hover {background:#00675e}
 QPushButton#primary:disabled, QPushButton:disabled {color:#8797a4; background:#e3ebef; border-color:#e3ebef}
-QPushButton#nav {text-align:left; padding:12px 13px; color:#c2d1de; border:0; background:transparent; font-weight:500}
+QPushButton#nav {text-align:left; padding:10px 12px; color:#c2d1de; border:0; background:transparent; font-weight:500}
 QPushButton#nav:hover {background:#1a384e}
+QPushButton#nav:disabled {color:#7995a8; background:transparent}
 QPushButton#nav:checked {background:#1c4353; color:#6be6cd; font-weight:600}
 QPushButton#open {background:#52ddbf; color:#10263a; border:0; padding:12px; font-weight:700}
 QPushButton#open:hover {background:#77ecd5}
@@ -100,6 +101,7 @@ def label(text, role="", wrap=False):
 
 def button(text, callback, role="", glyph="", color=TEAL):
     w = QPushButton(text)
+    w.setAutoDefault(False)
     w.setCursor(Qt.PointingHandCursor)
     w.setObjectName(role)
     if glyph:
@@ -203,3 +205,21 @@ class Timeline(QWidget):
             p.drawLine(xx, 20, xx, self.height()-30)
             p.drawText(max(0, min(w-92, xx-46)), 0, 92, 18, Qt.AlignCenter, "Request " + key)
         p.end()
+
+
+STYLE += """
+QComboBox, QListWidget, QTextBrowser {background:white; color:#173149; border:1px solid #cfdae2; border-radius:7px; padding:6px}
+QComboBox {padding:8px}
+QComboBox QAbstractItemView {background:white; color:#173149; selection-background-color:#d9f0ed; selection-color:#173149}
+QListWidget::item {padding:10px;border-bottom:1px solid #edf1f4}
+QListWidget::item:selected {background:#d9f0ed;color:#12364a}
+QTabWidget::pane {border:0}
+QTabBar::tab {background:#e7edf2; padding:11px 15px; font-weight:600; color:#4b6376}
+QTabBar::tab:selected {background:#ffffff; color:#087e72; border-bottom:3px solid #087e72}
+QLabel#hero {font-size:30px; font-weight:700; color:#10263a}
+QFrame#drop {background:white; border:2px dashed #87bdba; border-radius:16px}
+QLabel#sub {font-size:15px; color:#486278}
+QPushButton#choice {background:white; border:1px solid #d3dfe6; color:#213c50; text-align:left; padding:14px}
+QPushButton#choice:hover {border:1px solid #087e72; color:#087e72}
+QToolTip {font-size:13px}
+"""

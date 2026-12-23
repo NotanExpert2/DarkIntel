@@ -52,7 +52,7 @@ try {
     $licenses = @'
 import importlib.metadata as md
 import pathlib, shutil, sys
-for package in ("tzdata", "pyinstaller", "PySide6-Essentials", "shiboken6"):
+for package in ("tzdata", "pyinstaller", "PySide6-Essentials", "shiboken6", "pypdf"):
     dist = md.distribution(package)
     for entry in dist.files or []:
         if entry.name.lower().startswith(("license", "copying", "notice")) and dist.locate_file(entry).is_file():

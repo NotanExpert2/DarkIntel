@@ -20,3 +20,6 @@ https://docs.python.org/3/license.html
 
 PyInstaller 6.16.0 bootloader and redistribution exception
 https://github.com/pyinstaller/pyinstaller/tree/v6.16.0
+
+PDF text extraction uses pypdf 7.4.2. See the bundled pypdf license.
+https://github.com/py-pdf/pypdf

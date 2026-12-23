@@ -38,7 +38,7 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/build-env"
           source "$RUNNER_TEMP/build-env/bin/activate"
           python -m pip install 'pip==25.2'
-          python -m pip install 'setuptools==80.9.0' 'pyinstaller==6.16.0' 'PySide6-Essentials==6.8.0.2'
+          python -m pip install 'setuptools==80.9.0' 'pyinstaller==6.16.0' 'PySide6-Essentials==6.8.0.2' 'pypdf==7.4.2'
       - name: Test, bundle and launch both packages
         run: |
           source "$RUNNER_TEMP/build-env/bin/activate"
@@ -75,7 +75,7 @@ jobs:
       - name: Prepare Windows build
         shell: pwsh
         run: |
-          python -m pip install "setuptools==80.9.0" "pyinstaller==6.16.0" "PySide6-Essentials==6.8.0.2" "tzdata==2026.6"
+          python -m pip install "setuptools==80.9.0" "pyinstaller==6.16.0" "PySide6-Essentials==6.8.0.2" "pypdf==7.4.2" "tzdata==2026.6"
       - name: Test Windows review and export
         run: python -m unittest discover -s tests -v
       - name: Build, install and test the Windows packages
@@ -121,6 +121,6 @@ jobs:
           cat SHA256SUMS
           gh release create "v$version" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "DarkIntel $version for Windows and Linux" \
-            --notes "For Windows x64, run the unsigned setup.exe or extract the full portable.zip and open DarkIntel.exe. On Linux open the .deb installer on Ubuntu or extract the full .tar.gz archive and launch DarkIntel. Choose arm64 for NVIDIA DGX Spark and amd64 for Intel or AMD PCs. Python and the desktop runtime are bundled. The app opens a fictional demo offline. Public checks require confirmation. Use SHA256SUMS to verify downloads." \
+            --notes "For Windows x64, run the unsigned setup.exe or extract the full portable.zip and open DarkIntel.exe. On Linux open the .deb installer on Ubuntu or extract the full .tar.gz archive and launch DarkIntel. Choose arm64 for NVIDIA DGX Spark and amd64 for Intel or AMD PCs. Python and the desktop runtime are bundled. Drop a text PDF, enter claims by hand or try the fictional demo. See a result and a reason for each claim, then export a printable PDF. Public checks require confirmation. Use SHA256SUMS to verify downloads." \
             DarkIntel-* SHA256SUMS
           gh release view "v$version" --repo "$GITHUB_REPOSITORY" --json url,assets
